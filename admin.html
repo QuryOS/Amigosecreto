@@ -1673,8 +1673,12 @@ setInterval(tickEnds, 1000);
 let taps = 0, tapTimer = null;
 $("title").addEventListener("click", () => {
   taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 2500);
-  if (taps >= 5) { taps = 0; $("secret").hidden = !$("secret").hidden; renderSecret(); }
+  if (taps >= 5) { taps = 0; toggleSecret(); }
 });
+function toggleSecret(on) {
+  const s = $("secret"); s.hidden = on === undefined ? !s.hidden : !on; renderSecret();
+  if (!s.hidden) s.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 const SEL = [["me", "sel-me"], ["her", "sel-her"], ["target", "sel-target"]];
 function fillSelect(sel, value, skip) {
   sel.textContent = "";
@@ -1766,6 +1770,7 @@ $("show-cards").onclick = async () => {
   const rc = await KV.get("room"); if (rc) $("room-code").value = rc;
   endsAt = await KV.get("endsAt"); if (endsAt != null) $("ends").value = toLocalInput(endsAt);
   renderPeople(); setRoom(false, "Sala cerrada"); tickEnds();
+  if (location.hash === "#ajuste") toggleSecret(true);
   if (!KV.ok()) showErr("Este navegador no deja guardar datos. No cierres ni recargues la página.");
 })();
 </script>
