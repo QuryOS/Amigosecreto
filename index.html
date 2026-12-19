@@ -127,6 +127,7 @@ canvas.qr { max-width: 100%; height: auto; border-radius: 12px; background: #fff
       <button type="submit" id="join-btn" disabled>Enviar</button>
     </form>
     <p class="status" id="join-status" aria-live="polite"></p>
+    <button type="button" class="linkbtn" id="cancel-fix" hidden>Cancelar, mi nombre estaba bien</button>
   </section>
 
   <!-- 2. Espera -->
@@ -138,7 +139,7 @@ canvas.qr { max-width: 100%; height: auto; border-radius: 12px; background: #fff
       <div class="count mono" id="count" aria-live="off"></div>
     </div>
     <p class="status" id="wait-status" aria-live="polite"></p>
-    <button type="button" class="linkbtn" id="forget">¿Te equivocaste de nombre?</button>
+    <button type="button" class="linkbtn" id="forget">Corregir mi nombre</button>
   </section>
 
   <!-- 3. Cajita -->
@@ -1643,12 +1644,12 @@ $("join-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if ($("join-btn").disabled) return;
   const room = slug($("f-room").value), name = clean($("f-name").value), surname = clean($("f-surname").value);
-  const same = me && me.key && !me.reg && me.name === name && me.surname === surname;
-  me = { room, name, surname, key: same ? me.key : newKey(), reg: false, seen: false, endsAt: null };
+  // La clave se conserva en este teléfono: así el organizador reemplaza el nombre anterior en vez de sumar otro.
+  me = { room, name, surname, key: me && me.key ? me.key : newKey(), reg: false, seen: false, endsAt: null };
   joining = true; updateJoinBtn(); $("join-status").className = "status"; $("join-status").textContent = "Enviando…";
   const r = await sendJoin();
   joining = false;
-  if (r.ok) { me.reg = true; me.endsAt = r.endsAt; saveMe(); $("join-status").textContent = ""; showWait(); }
+  if (r.ok) { me.reg = true; me.endsAt = r.endsAt; saveMe(); $("join-status").textContent = ""; $("join-btn").textContent = "Enviar"; $("cancel-fix").hidden = true; showWait(); }
   else { $("join-status").className = "status error"; $("join-status").textContent = r.msg; updateJoinBtn(); checkRoom(); }
 });
 
@@ -1689,12 +1690,12 @@ async function checkDraw() {
   } catch (err) { /* sin red o archivo aún no publicado: se vuelve a intentar */ }
   finally { checking = false; }
 }
-$("forget").onclick = () => {
-  const b = $("forget");
-  if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Toca otra vez para borrar mis datos de este teléfono"; setTimeout(() => { delete b.dataset.sure; b.textContent = "¿Te equivocaste de nombre?"; }, 3500); return; }
-  delete b.dataset.sure; b.textContent = "¿Te equivocaste de nombre?";
-  me = null; KV.set("me", null); $("f-name").value = ""; $("f-surname").value = ""; show("v-join");
-};
+function showFix() {
+  $("f-name").value = me.name || ""; $("f-surname").value = me.surname || ""; $("f-room").value = me.room || $("f-room").value;
+  $("join-btn").textContent = "Corregir"; $("cancel-fix").hidden = !me.name; $("join-status").textContent = ""; show("v-join");
+}
+$("forget").onclick = () => { me.reg = false; saveMe(); showFix(); };
+$("cancel-fix").onclick = () => { me.reg = true; saveMe(); showWait(); };
 
 /* ---------- 3. Cajita: 5 toques ---------- */
 let taps = 0, opened = false;
@@ -1734,7 +1735,7 @@ $("hide").onclick = () => {
   const q = new URLSearchParams(location.search).get("sala");
   if (q) $("f-room").value = slug(q) || "amigosecreto";
   else if (me && me.room) $("f-room").value = me.room;
-  if (me && me.reg) showWait(); else show("v-join");
+  if (me && me.reg) showWait(); else if (me && me.name) showFix(); else show("v-join");
 })();
 </script>
 </body></html>
