@@ -143,7 +143,9 @@ canvas.qr { max-width: 100%; height: auto; border-radius: 12px; background: #fff
     <div class="secret panel" id="secret" hidden style="border-style:dashed">
       <div class="eyebrow">Ajuste del organizador</div>
       <label class="f" for="sel-me">Quién soy yo<select id="sel-me"></select></label>
-      <label class="f" for="sel-her">A quién me tiene que tocar<select id="sel-her"></select></label>
+      <label class="f" for="sel-her">A quién le toca mi nombre<select id="sel-her"></select></label>
+      <label class="f" for="sel-target">A quién me toca a mí<select id="sel-target"></select></label>
+      <p class="hint" id="secret-state"></p>
       <button type="button" class="ghost" id="secret-clear">Quitar ajuste</button>
     </div>
   </section>
@@ -1555,7 +1557,7 @@ async function copyText(text, btn) {
 /* ===== página del organizador ===== */
 let people = [];       // [{ key, name, surname, at }]
 let draw = null;       // { map:{giverKey:receiverKey}, json:{v,at,entries}, at }
-let fixed = null;      // { me:key, her:key }
+let fixed = null;      // { me:key, her:key, target:key }  a "her" le toca "me"; a "me" le toca "target"
 let endsAt = null;     // ms: hora en que cierra el registro
 let peer = null, roomCode = "", wake = null, retry = 0, closing = false;
 const full = (p) => p.name + " " + p.surname;
@@ -1639,7 +1641,7 @@ function renderPeople() {
     if (!draw) {
       const x = document.createElement("button"); x.type = "button"; x.className = "ghost"; x.textContent = "×"; x.style.padding = "8px 14px"; x.style.flex = "0 0 auto";
       x.setAttribute("aria-label", "Quitar a " + full(p));
-      x.onclick = () => { people = people.filter((q) => q !== p); if (fixed && (fixed.me === p.key || fixed.her === p.key)) { fixed = null; KV.set("fixed", null); } savePeople(); renderPeople(); };
+      x.onclick = () => { people = people.filter((q) => q !== p); if (fixed) { ["me", "her", "target"].forEach((f) => { if (fixed[f] === p.key) fixed[f] = ""; }); KV.set("fixed", fixed); } savePeople(); renderPeople(); };
       row.appendChild(x);
     }
     box.appendChild(row);
@@ -1673,31 +1675,42 @@ $("title").addEventListener("click", () => {
   taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 2500);
   if (taps >= 5) { taps = 0; $("secret").hidden = !$("secret").hidden; renderSecret(); }
 });
+const SEL = [["me", "sel-me"], ["her", "sel-her"], ["target", "sel-target"]];
 function fillSelect(sel, value, skip) {
   sel.textContent = "";
   const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "—"; sel.appendChild(o0);
-  people.forEach((p) => { if (p.key === skip) return; const o = document.createElement("option"); o.value = p.key; o.textContent = full(p); sel.appendChild(o); });
-  sel.value = value && byKey(value) && value !== skip ? value : "";
+  people.forEach((p) => { if (skip.includes(p.key)) return; const o = document.createElement("option"); o.value = p.key; o.textContent = full(p); sel.appendChild(o); });
+  sel.value = value && byKey(value) && !skip.includes(value) ? value : "";
 }
 function renderSecret() {
   if ($("secret").hidden) return;
-  fillSelect($("sel-me"), fixed && fixed.me, null); fillSelect($("sel-her"), fixed && fixed.her, $("sel-me").value);
-  $("sel-me").disabled = $("sel-her").disabled = !!draw;
+  const cur = fixed || {};
+  SEL.forEach(([f, id]) => fillSelect($(id), cur[f], SEL.filter(([g]) => g !== f).map(([g, gid]) => $(gid).value).filter(Boolean)));
+  SEL.forEach(([f, id]) => ($(id).disabled = !!draw));
+  const c = fixedComplete(); const el = $("secret-state");
+  el.textContent = c ? "Listo: a " + full(byKey(c.her)) + " le toca " + full(byKey(c.me)) + ", y a " + full(byKey(c.me)) + " le toca " + full(byKey(c.target)) + "." : "Elige las tres personas para activar el ajuste.";
 }
-function storeFixed() { const a = $("sel-me").value, b = $("sel-her").value; fixed = a && b && a !== b ? { me: a, her: b } : null; KV.set("fixed", fixed); }
-$("sel-me").addEventListener("change", () => { fillSelect($("sel-her"), $("sel-her").value, $("sel-me").value); storeFixed(); });
-$("sel-her").addEventListener("change", storeFixed);
+function fixedComplete(fx) {
+  fx = fx || fixed;
+  if (!fx || !fx.me || !fx.her || !fx.target) return null;
+  if (new Set([fx.me, fx.her, fx.target]).size !== 3) return null;
+  return byKey(fx.me) && byKey(fx.her) && byKey(fx.target) ? fx : null;
+}
+function storeFixed() { fixed = { me: $("sel-me").value, her: $("sel-her").value, target: $("sel-target").value }; KV.set("fixed", fixed); renderSecret(); }
+SEL.forEach(([f, id]) => $(id).addEventListener("change", storeFixed));
 $("secret-clear").onclick = () => { fixed = null; KV.set("fixed", null); renderSecret(); };
 
 /* ---------- Sorteo ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function makeMap(keys, fx) {
-  const forced = fx && keys.includes(fx.me) && keys.includes(fx.her) ? fx : null;
+  const forced = {};
+  if (fx && fx.me && fx.her && fx.target && new Set([fx.me, fx.her, fx.target]).size === 3 && [fx.me, fx.her, fx.target].every((x) => keys.includes(x))) {
+    forced[fx.her] = fx.me; forced[fx.me] = fx.target;
+  }
+  const givers = keys.filter((x) => !(x in forced)), taken = Object.values(forced), pool0 = keys.filter((x) => !taken.includes(x));
   for (let t = 0; t < 5000; t++) {
-    const givers = keys.slice(), pool = keys.slice(), map = {};
-    if (forced) { map[forced.me] = forced.her; givers.splice(givers.indexOf(forced.me), 1); pool.splice(pool.indexOf(forced.her), 1); }
-    shuffle(pool); let ok = true;
-    for (let i = 0; i < givers.length; i++) { if (givers[i] === pool[i]) { ok = false; break; } map[givers[i]] = pool[i]; }
+    const pool = shuffle(pool0.slice()), map = Object.assign({}, forced); let ok = true;
+    for (let n = 0; n < givers.length; n++) { if (givers[n] === pool[n]) { ok = false; break; } map[givers[n]] = pool[n]; }
     if (ok) return map;
   }
   return null;
@@ -1707,7 +1720,7 @@ $("draw-btn").onclick = async () => {
   const b = $("draw-btn");
   if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Toca otra vez para finalizar"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Finalizar y sortear"; }, 3500); return; }
   delete b.dataset.sure; b.textContent = "Finalizar y sortear";
-  const map = makeMap(people.map((p) => p.key), fixed);
+  const map = makeMap(people.map((p) => p.key), fixedComplete());
   if (!map) { showErr("No se pudo hacer el sorteo."); return; }
   $("draw-btn").disabled = true;
   const entries = {};
@@ -1749,7 +1762,7 @@ $("show-cards").onclick = async () => {
 (async function () {
   await KV.open("amigo-secreto-organizador");
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  people = (await KV.get("people")) || []; draw = await KV.get("draw"); fixed = await KV.get("fixed");
+  people = (await KV.get("people")) || []; draw = await KV.get("draw"); fixed = await KV.get("fixed"); if (fixed && !("target" in fixed)) { fixed = null; KV.set("fixed", null); }
   const rc = await KV.get("room"); if (rc) $("room-code").value = rc;
   endsAt = await KV.get("endsAt"); if (endsAt != null) $("ends").value = toLocalInput(endsAt);
   renderPeople(); setRoom(false, "Sala cerrada"); tickEnds();
