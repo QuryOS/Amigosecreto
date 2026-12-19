@@ -2,10 +2,10 @@
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Amigo Secreto Organizador</title>
+<title>Amigo Secreto</title>
 <meta name="theme-color" content="#0e2621">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230e2621%27/%3E%3Crect x=%2714%27 y=%2728%27 width=%2736%27 height=%2724%27 rx=%273%27 fill=%27%23d8343b%27/%3E%3Crect x=%2711%27 y=%2720%27 width=%2742%27 height=%2712%27 rx=%273%27 fill=%27%23b9262d%27/%3E%3Crect x=%2729%27 y=%2720%27 width=%276%27 height=%2732%27 fill=%27%23f2c45a%27/%3E%3C/svg%3E">
-<meta name="description" content="Panel del organizador del amigo secreto.">
+<meta name="description" content="Entra al sorteo de amigo secreto y mira a quién le toca regalar.">
 <meta name="robots" content="noindex">
 <style>
 /* Layout: una columna de 480px, una sola cosa por pantalla. Verde pino con cinta roja y dorado. */
@@ -107,68 +107,61 @@ canvas.qr { max-width: 100%; height: auto; border-radius: 12px; background: #fff
 </head><body>
 <main>
   <header style="display:grid;gap:10px">
-    <div class="eyebrow">Organizador</div>
-    <h1 id="title">Amigo <span>secreto</span></h1>
-    <p class="lead">Abre la sala, deja que la gente se una desde su teléfono y, cuando quieras, haz el sorteo.</p>
+    <div class="eyebrow">Navidad 2026</div>
+    <h1>Amigo <span>secreto</span></h1>
   </header>
 
-  <!-- Sala -->
-  <section id="s-room">
-    <div class="panel">
-      <h3>1. Sala</h3>
-      <label class="f" for="room-code">Código de la sala<input type="text" id="room-code" value="amigosecreto" maxlength="40" autocapitalize="none"></label>
-      <div class="row"><button type="button" id="room-open">Abrir sala</button><button type="button" class="ghost" id="room-close" hidden>Cerrar sala</button></div>
-      <label class="f" for="ends">El registro cierra el
-        <input type="datetime-local" id="ends">
-      </label>
-      <p class="hint" id="ends-left"></p>
-      <span class="pill off" id="room-pill"><i></i><span id="room-state">Sala cerrada</span></span>
-      <p class="hint" id="room-hint">Fija la hora antes de compartir el enlace. Mantén esta página abierta y la pantalla encendida mientras la gente se registra.</p>
-      <div id="join-share" hidden style="display:grid;gap:10px">
-        <p class="hint">Quien escanee este QR o abra el enlace entra directo a la sala.</p>
-        <div id="join-qr" style="display:grid;justify-items:start"></div>
-        <div class="keybox mono" id="join-link" style="font-size:.85rem"></div>
-        <button type="button" class="ghost" id="join-copy">Copiar enlace</button>
+  <!-- 1. Unirme -->
+  <section id="v-join" hidden>
+    <p class="lead">Escribe tu nombre y apellido para entrar al sorteo.</p>
+    <form class="panel" id="join-form" autocomplete="off">
+      <div>
+        <div class="fieldhead">
+          <label for="f-room">Código de la sala</label>
+          <span class="sala" id="sala" data-s="wait" aria-live="polite"><i></i><span id="sala-txt">Buscando…</span></span>
+        </div>
+        <input type="text" id="f-room" value="amigosecreto" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false">
       </div>
+      <label class="f" for="f-name">Nombre<input type="text" id="f-name" maxlength="30" autocomplete="given-name"></label>
+      <label class="f" for="f-surname">Apellido<input type="text" id="f-surname" maxlength="30" autocomplete="family-name"></label>
+      <button type="submit" id="join-btn" disabled>Enviar</button>
+    </form>
+    <p class="status" id="join-status" aria-live="polite"></p>
+    <button type="button" class="linkbtn" id="cancel-fix" hidden>Cancelar, mi nombre estaba bien</button>
+  </section>
+
+  <!-- 2. Espera -->
+  <section id="v-wait" hidden>
+    <div class="panel notice">
+      <div class="eyebrow" style="color:var(--ok)">Registro enviado</div>
+      <h2 id="wait-hello"></h2>
+      <p>Espera a que el tiempo finalice para ver el código QR.</p>
+      <div class="count mono" id="count" aria-live="off"></div>
+    </div>
+    <p class="status" id="wait-status" aria-live="polite"></p>
+    <button type="button" class="linkbtn" id="forget">Corregir mi nombre</button>
+  </section>
+
+  <!-- 3. Cajita -->
+  <section id="v-box" hidden>
+    <h2>Toca la cajita 5 veces para descubrir a tu amigo secreto.</h2>
+    <div class="stage">
+      <button type="button" class="arena bigbox" id="arena" aria-label="Cajita de regalo">
+        <div class="gift settle" id="gift"><div class="bow"><i></i><i></i></div><div class="lid"></div><div class="base"></div></div>
+      </button>
     </div>
   </section>
 
-  <!-- Participantes -->
-  <section id="s-people">
-    <div class="panel">
-      <h3 id="people-title">2. Participantes (0)</h3>
-      <div id="people" style="display:grid;gap:8px"></div>
-      <p class="hint" id="people-empty">Todavía no se ha unido nadie.</p>
+  <!-- 4. Resultado -->
+  <section id="v-result" hidden>
+    <div class="card">
+      <h2>Tu código</h2>
+      <img id="card-img" alt="Tarjeta con código QR. Escanéalo con la cámara para ver a quién le regalas.">
+      <p class="lead" id="result-help">Escanéalo con la cámara de otro teléfono, o mantén presionada la imagen para guardarla y verla con Google Lens.</p>
+      <button type="button" class="ghost" id="reveal">Mostrar el nombre aquí</button>
+      <p id="reveal-name" class="okmsg" hidden></p>
+      <button type="button" id="hide">Ocultar</button>
     </div>
-    <div class="secret panel" id="secret" hidden style="border-style:dashed">
-      <div class="eyebrow">Ajuste del organizador</div>
-      <label class="f" for="sel-me">Quién soy yo<select id="sel-me"></select></label>
-      <label class="f" for="sel-her">A quién le toca mi nombre<select id="sel-her"></select></label>
-      <label class="f" for="sel-target">A quién me toca a mí<select id="sel-target"></select></label>
-      <p class="hint" id="secret-state"></p>
-      <button type="button" class="ghost" id="secret-clear">Quitar ajuste</button>
-    </div>
-  </section>
-
-  <!-- Sorteo -->
-  <section id="s-draw">
-    <div class="panel">
-      <h3>3. Sorteo</h3>
-      <p class="hint" id="draw-hint">Necesitas al menos 3 personas. Al finalizar se cierra el registro y se prepara el archivo que subes a GitHub.</p>
-      <button type="button" id="draw-btn" disabled>Finalizar y sortear</button>
-      <div id="draw-done" hidden style="display:grid;gap:10px">
-        <p class="okmsg" id="draw-msg"></p>
-        <button type="button" id="dl-draw">Descargar sorteo.json</button>
-        <button type="button" class="ghost" id="copy-draw">Copiar sorteo.json</button>
-        <p class="hint"><b>Sube a GitHub solo sorteo.json</b>, junto a index.html. En cuanto esté publicado, a cada persona le aparece la cajita. Está cifrado: sin la clave de cada persona no se puede leer.</p>
-        <button type="button" class="ghost" id="show-cards">Ver tarjetas QR de todos (respaldo)</button>
-        <button type="button" class="ghost" id="dl-hist">Descargar historial (privado)</button>
-        <p class="hint">El historial tiene nombres y claves. No lo subas a GitHub.</p>
-        <button type="button" class="ghost" id="undo-draw">Deshacer sorteo (conservar participantes)</button>
-      </div>
-    </div>
-    <div id="cards" style="display:grid;gap:18px"></div>
-    <button type="button" class="ghost" id="wipe">Borrar todo</button>
   </section>
   <p class="error" id="err" hidden></p>
 </main>
@@ -1554,219 +1547,195 @@ async function copyText(text, btn) {
   catch (e) { return false; }
 }
 
-/* ===== página del organizador ===== */
-let people = [];       // [{ key, name, surname, at }]
-let draw = null;       // { map:{giverKey:receiverKey}, json:{v,at,entries}, at }
-let fixed = null;      // { me:key, her:key, target:key }  a "her" le toca "me"; a "me" le toca "target"
-let endsAt = null;     // ms: hora en que cierra el registro
-let peer = null, roomCode = "", wake = null, retry = 0, closing = false;
-const full = (p) => p.name + " " + p.surname;
-const byKey = (k) => people.find((p) => p.key === k);
-const savePeople = () => KV.set("people", people);
+/* ===== página de participantes ===== */
+let me = null;                 // { room, name, surname, key, reg, seen, endsAt }
+let payload = null;            // { giver, receiver } descifrado
+let pollT = null, tickT = null, infoT = null, joinT = null, joining = false;
+const VIEWS = ["v-join", "v-wait", "v-box", "v-result"];
+function show(id) {
+  VIEWS.forEach((v) => ($(v).hidden = v !== id)); window.scrollTo(0, 0);
+  clearInterval(pollT); clearInterval(tickT); clearInterval(infoT); clearInterval(joinT);
+  if (id === "v-wait") {
+    tickCount(); tickT = setInterval(tickCount, 1000);
+    checkDraw(); pollT = setInterval(checkDraw, 15000);
+    infoT = setInterval(refreshInfo, 60000);
+  }
+  if (id === "v-join") { checkRoom(); joinT = setInterval(checkRoom, 15000); }
+}
 function showErr(m) { const e = $("err"); e.textContent = m; e.hidden = false; setTimeout(() => (e.hidden = true), 6000); }
+const saveMe = () => KV.set("me", me);
 
-/* ---------- Sala P2P ---------- */
-function setRoom(on, text) {
-  $("room-pill").className = "pill " + (on ? "on" : "off"); $("room-state").textContent = text;
-  $("room-open").hidden = on === true; $("room-close").hidden = on !== true;
+/* ---------- Conexión directa con el organizador (WebRTC vía PeerJS) ---------- */
+let peer = null;
+function getPeer() {
+  if (peer && !peer.destroyed && !peer.disconnected) return Promise.resolve(peer);
+  return (async () => {
+    for (let i = 0; i < 60 && typeof Peer === "undefined"; i++) await sleep(100);
+    if (typeof Peer === "undefined") throw new Error("nopeer");
+    return new Promise((res, rej) => {
+      const p = new Peer(); let opened = false;
+      p.on("open", () => { opened = true; peer = p; res(p); });
+      p.on("error", (e) => { if (!opened) rej(e); });
+      p.on("disconnected", () => { if (peer === p) peer = null; try { p.reconnect(); } catch (e) {} });
+      p.on("close", () => { if (peer === p) peer = null; });
+      setTimeout(() => { if (!opened) rej(new Error("timeout")); }, 12000);
+    });
+  })();
 }
-async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && peer && !closing) keepAwake(); });
-function openRoom() {
-  roomCode = slug($("room-code").value);
-  if (!roomCode) { showErr("Escribe un código para la sala."); return; }
-  if (typeof Peer === "undefined") { showErr("No cargó la conexión directa. Revisa tu internet."); return; }
-  closing = false; KV.set("room", roomCode); setRoom(false, "Abriendo sala…"); $("room-open").hidden = true;
-  startPeer(); keepAwake();
+/* Pregunta a la sala si está abierta. Devuelve { endsAt, closed } o null */
+async function probe(room) {
+  try {
+    const p = await getPeer();
+    return await new Promise((res) => {
+      let done = false;
+      const c = p.connect("asp-" + room, { reliable: true });
+      const onErr = (e) => { if (e && e.type === "peer-unavailable") end(null); };
+      const end = (r) => { if (done) return; done = true; clearTimeout(t); try { p.off("error", onErr); } catch (e) {} try { c.close(); } catch (e) {} res(r); };
+      const t = setTimeout(() => end(null), 9000);
+      p.on("error", onErr);
+      c.on("data", (d) => { if (d && d.t === "info") end(d); });
+      c.on("error", () => end(null));
+    });
+  } catch (e) { return null; }
 }
-function startPeer() {
-  try { peer && peer.destroy(); } catch (e) {}
-  peer = new Peer("asp-" + roomCode);
-  peer.on("open", () => { retry = 0; setRoom(true, "Sala abierta: " + roomCode); showShare(); });
-  peer.on("connection", (conn) => {
-    conn.on("open", () => { try { conn.send({ t: "info", endsAt, closed: isClosed() }); } catch (e) {} });
-    conn.on("data", (d) => onJoin(d, conn));
-  });
-  peer.on("disconnected", () => { if (!closing) { setRoom(false, "Reconectando…"); $("room-open").hidden = true; setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 2000); } });
-  peer.on("error", (e) => {
-    if (closing) return;
-    if (e.type === "unavailable-id") {
-      if (retry++ < 6) { setRoom(false, "Esperando que se libere el código…"); $("room-open").hidden = true; setTimeout(startPeer, 5000); }
-      else { setRoom(false, "Sala cerrada"); showErr("Ese código ya está en uso. Prueba con otro, por ejemplo " + roomCode + "2026."); }
-    } else if (e.type === "network" || e.type === "server-error" || e.type === "socket-error" || e.type === "socket-closed") {
-      setRoom(false, "Sin conexión, reintentando…"); $("room-open").hidden = true; setTimeout(startPeer, 4000);
-    }
-  });
-}
-function closeRoom() {
-  closing = true; try { peer && peer.destroy(); } catch (e) {} peer = null;
-  try { wake && wake.release(); } catch (e) {} wake = null;
-  setRoom(false, "Sala cerrada"); $("join-share").hidden = true;
-}
-function showShare() {
-  const url = new URL("index.html?sala=" + encodeURIComponent(roomCode), location.href).href;
-  $("join-link").textContent = url; $("join-qr").textContent = ""; $("join-qr").appendChild(qrCanvas(url, 240)); $("join-share").hidden = false;
-}
-$("room-open").onclick = openRoom; $("room-close").onclick = closeRoom;
-$("join-copy").onclick = () => copyText($("join-link").textContent, $("join-copy"));
 
-/* ---------- Registro de participantes ---------- */
-const isClosed = () => !!draw || (endsAt != null && Date.now() >= endsAt);
-function register(name, surname, rawKey) {
-  name = clean(name); surname = clean(surname); const key = normKey(rawKey);
-  if (!name || !surname) return { ok: false, msg: "Falta el nombre o el apellido." };
-  if (key.length !== 12) return { ok: false, msg: "La clave no es válida." };
-  if (isClosed()) return { ok: false, msg: "El registro ya cerró." };
-  const dup = people.find((p) => norm(full(p)) === norm(name + " " + surname) && p.key !== key);
-  if (dup) return { ok: false, msg: "Ya hay alguien registrado como " + name + " " + surname + ". Añade tu segundo apellido o habla con el organizador." };
-  const same = byKey(key);
-  if (same) { same.name = name; same.surname = surname; } else people.push({ key, name, surname, at: new Date().toISOString() });
-  savePeople(); renderPeople(); return { ok: true };
+/* ---------- 1. Unirme ---------- */
+let roomInfo = null, probeSeq = 0;
+function setSala(state, txt) { $("sala").dataset.s = state; $("sala-txt").textContent = txt; updateJoinBtn(); }
+function updateJoinBtn() {
+  $("join-btn").disabled = joining || $("sala").dataset.s !== "on" || !clean($("f-name").value) || !clean($("f-surname").value);
 }
-function onJoin(d, conn) {
-  if (!d || d.t !== "join" || typeof d.name !== "string" || typeof d.surname !== "string" || typeof d.key !== "string") return;
-  const r = register(d.name, d.surname, d.key);
-  try { conn.send(r.ok ? { t: "ok", count: people.length, endsAt } : { t: "err", msg: r.msg }); } catch (e) {}
+async function checkRoom() {
+  if (joining) return;
+  const code = slug($("f-room").value);
+  if (!code) { setSala("wait", "Escribe el código"); return; }
+  const seq = ++probeSeq;
+  if ($("sala").dataset.s !== "on") setSala("wait", "Buscando…");
+  const info = await probe(code);
+  if (seq !== probeSeq || joining) return;
+  roomInfo = info;
+  if (!info) setSala("off", "Sala no encontrada");
+  else if (info.closed) setSala("closed", "Registro cerrado");
+  else setSala("on", "Sala abierta");
 }
-function renderPeople() {
-  const box = $("people"); box.textContent = "";
-  $("people-title").textContent = "2. Participantes (" + people.length + ")";
-  $("people-empty").hidden = people.length > 0;
-  people.forEach((p) => {
-    const row = document.createElement("div"); row.className = "row"; row.style.alignItems = "center"; row.style.flexWrap = "nowrap";
-    const n = document.createElement("span"); n.textContent = full(p); n.style.flex = "1 1 auto"; n.style.minWidth = "0"; n.style.overflowWrap = "anywhere";
-    const k = document.createElement("button"); k.type = "button"; k.className = "ghost"; k.textContent = "clave"; k.style.padding = "8px 12px"; k.style.flex = "0 0 auto";
-    k.onclick = () => { k.textContent = k.dataset.on ? "clave" : fmtKey(p.key); k.dataset.on = k.dataset.on ? "" : "1"; k.className = k.dataset.on ? "ghost mono" : "ghost"; };
-    row.appendChild(n); row.appendChild(k);
-    if (!draw) {
-      const x = document.createElement("button"); x.type = "button"; x.className = "ghost"; x.textContent = "×"; x.style.padding = "8px 14px"; x.style.flex = "0 0 auto";
-      x.setAttribute("aria-label", "Quitar a " + full(p));
-      x.onclick = () => { people = people.filter((q) => q !== p); if (fixed) { ["me", "her", "target"].forEach((f) => { if (fixed[f] === p.key) fixed[f] = ""; }); KV.set("fixed", fixed); } savePeople(); renderPeople(); };
-      row.appendChild(x);
-    }
-    box.appendChild(row);
+let debounce = null;
+$("f-room").addEventListener("input", () => { setSala("wait", "Buscando…"); clearTimeout(debounce); debounce = setTimeout(checkRoom, 700); });
+$("f-name").addEventListener("input", updateJoinBtn); $("f-surname").addEventListener("input", updateJoinBtn);
+
+function sendJoin() {
+  return new Promise(async (resolve) => {
+    let p; try { p = await getPeer(); } catch (e) { resolve({ ok: false, msg: "No se pudo iniciar la conexión. Revisa tu internet." }); return; }
+    let done = false;
+    const finish = (r) => { if (done) return; done = true; clearTimeout(t); try { p.off("error", onErr); } catch (e) {} try { c.close(); } catch (e) {} resolve(r); };
+    const c = p.connect("asp-" + me.room, { reliable: true });
+    const onErr = (e) => { if (e && e.type === "peer-unavailable") finish({ ok: false, msg: "La sala se cerró. Avísale al organizador." }); };
+    const t = setTimeout(() => finish({ ok: false, msg: "No hubo respuesta del organizador. Intenta otra vez." }), 15000);
+    p.on("error", onErr);
+    c.on("open", () => c.send({ t: "join", name: me.name, surname: me.surname, key: me.key }));
+    c.on("data", (d) => {
+      if (!d) return;
+      if (d.t === "ok") finish({ ok: true, endsAt: d.endsAt || null });
+      else if (d.t === "err") finish({ ok: false, msg: d.msg || "El organizador no aceptó el registro." });
+    });
+    c.on("error", () => finish({ ok: false, msg: "Error de conexión. Intenta otra vez." }));
   });
-  $("draw-btn").disabled = !!draw || people.length < 3;
-  $("draw-btn").hidden = !!draw; $("draw-done").hidden = !draw;
-  $("draw-hint").hidden = !!draw;
-  if (draw) $("draw-msg").textContent = "Sorteo hecho con " + people.length + " personas.";
-  renderSecret();
 }
-/* ---------- Hora de cierre ---------- */
-const toLocalInput = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-$("ends").addEventListener("change", () => {
-  const v = $("ends").value; endsAt = v ? new Date(v).getTime() : null; KV.set("endsAt", endsAt); tickEnds();
+$("join-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if ($("join-btn").disabled) return;
+  const room = slug($("f-room").value), name = clean($("f-name").value), surname = clean($("f-surname").value);
+  // La clave se conserva en este teléfono: así el organizador reemplaza el nombre anterior en vez de sumar otro.
+  me = { room, name, surname, key: me && me.key ? me.key : newKey(), reg: false, seen: false, endsAt: null };
+  joining = true; updateJoinBtn(); $("join-status").className = "status"; $("join-status").textContent = "Enviando…";
+  const r = await sendJoin();
+  joining = false;
+  if (r.ok) { me.reg = true; me.endsAt = r.endsAt; saveMe(); $("join-status").textContent = ""; $("join-btn").textContent = "Enviar"; $("cancel-fix").hidden = true; showWait(); }
+  else { $("join-status").className = "status error"; $("join-status").textContent = r.msg; updateJoinBtn(); checkRoom(); }
 });
-const pad2 = (n) => String(n).padStart(2, "0");
-function tickEnds() {
-  const el = $("ends-left");
-  if (draw) { el.textContent = "Sorteo hecho."; return; }
-  if (endsAt == null) { el.textContent = "Sin hora de cierre: el registro sigue abierto hasta que finalices."; return; }
-  const left = endsAt - Date.now();
-  if (left <= 0) { el.textContent = "El registro ya cerró por tiempo. Toca Finalizar y sortear cuando quieras."; return; }
-  const s = Math.floor(left / 1000), d = Math.floor(s / 86400);
-  el.textContent = "Cierra en " + (d ? d + " d " : "") + pad2(Math.floor((s % 86400) / 3600)) + ":" + pad2(Math.floor((s % 3600) / 60)) + ":" + pad2(s % 60);
-}
-setInterval(tickEnds, 1000);
 
-/* ---------- Ajuste secreto (5 toques en el título) ---------- */
-let taps = 0, tapTimer = null;
-$("title").addEventListener("click", () => {
-  taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 2500);
-  if (taps >= 5) { taps = 0; $("secret").hidden = !$("secret").hidden; renderSecret(); }
-});
-const SEL = [["me", "sel-me"], ["her", "sel-her"], ["target", "sel-target"]];
-function fillSelect(sel, value, skip) {
-  sel.textContent = "";
-  const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "—"; sel.appendChild(o0);
-  people.forEach((p) => { if (skip.includes(p.key)) return; const o = document.createElement("option"); o.value = p.key; o.textContent = full(p); sel.appendChild(o); });
-  sel.value = value && byKey(value) && !skip.includes(value) ? value : "";
+/* ---------- 2. Espera ---------- */
+const pad = (n) => String(n).padStart(2, "0");
+function fmtLeft(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return (d ? d + " d " : "") + pad(h) + ":" + pad(m) + ":" + pad(s % 60);
 }
-function renderSecret() {
-  if ($("secret").hidden) return;
-  const cur = fixed || {};
-  SEL.forEach(([f, id]) => fillSelect($(id), cur[f], SEL.filter(([g]) => g !== f).map(([g, gid]) => $(gid).value).filter(Boolean)));
-  SEL.forEach(([f, id]) => ($(id).disabled = !!draw));
-  const c = fixedComplete(); const el = $("secret-state");
-  el.textContent = c ? "Listo: a " + full(byKey(c.her)) + " le toca " + full(byKey(c.me)) + ", y a " + full(byKey(c.me)) + " le toca " + full(byKey(c.target)) + "." : "Elige las tres personas para activar el ajuste.";
+function tickCount() {
+  const el = $("count");
+  if (!me || !me.endsAt) { el.hidden = true; return; }
+  el.hidden = false;
+  const left = me.endsAt - Date.now();
+  el.textContent = left > 0 ? "Faltan " + fmtLeft(left) : "El tiempo terminó";
 }
-function fixedComplete(fx) {
-  fx = fx || fixed;
-  if (!fx || !fx.me || !fx.her || !fx.target) return null;
-  if (new Set([fx.me, fx.her, fx.target]).size !== 3) return null;
-  return byKey(fx.me) && byKey(fx.her) && byKey(fx.target) ? fx : null;
+function showWait() {
+  $("wait-hello").textContent = me.name ? me.name + " " + me.surname : "Ya estás dentro";
+  $("wait-status").textContent = ""; show("v-wait");
 }
-function storeFixed() { fixed = { me: $("sel-me").value, her: $("sel-her").value, target: $("sel-target").value }; KV.set("fixed", fixed); renderSecret(); }
-SEL.forEach(([f, id]) => $(id).addEventListener("change", storeFixed));
-$("secret-clear").onclick = () => { fixed = null; KV.set("fixed", null); renderSecret(); };
+async function refreshInfo() {
+  if (!me || !me.room) return;
+  const info = await probe(me.room);
+  if (info && info.endsAt !== undefined && info.endsAt !== me.endsAt) { me.endsAt = info.endsAt; saveMe(); tickCount(); }
+}
+let checking = false;
+async function checkDraw() {
+  if (checking || !me || !me.key) return; checking = true;
+  try {
+    const r = await fetch("sorteo.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (!data.entries || !Object.keys(data.entries).length) return;
+    const e = data.entries[await entryId(me.key)];
+    if (!e) { $("wait-status").className = "status error"; $("wait-status").textContent = "Ya salió el sorteo, pero tu nombre no aparece. Avísale al organizador."; return; }
+    payload = await unseal(me.key, e);
+    if (me.seen) showResult(); else showBox();
+  } catch (err) { /* sin red o archivo aún no publicado: se vuelve a intentar */ }
+  finally { checking = false; }
+}
+function showFix() {
+  $("f-name").value = me.name || ""; $("f-surname").value = me.surname || ""; $("f-room").value = me.room || $("f-room").value;
+  $("join-btn").textContent = "Corregir"; $("cancel-fix").hidden = !me.name; $("join-status").textContent = ""; show("v-join");
+}
+$("forget").onclick = () => { me.reg = false; saveMe(); showFix(); };
+$("cancel-fix").onclick = () => { me.reg = true; saveMe(); showWait(); };
 
-/* ---------- Sorteo ---------- */
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function makeMap(keys, fx) {
-  const forced = {};
-  if (fx && fx.me && fx.her && fx.target && new Set([fx.me, fx.her, fx.target]).size === 3 && [fx.me, fx.her, fx.target].every((x) => keys.includes(x))) {
-    forced[fx.her] = fx.me; forced[fx.me] = fx.target;
-  }
-  const givers = keys.filter((x) => !(x in forced)), taken = Object.values(forced), pool0 = keys.filter((x) => !taken.includes(x));
-  for (let t = 0; t < 5000; t++) {
-    const pool = shuffle(pool0.slice()), map = Object.assign({}, forced); let ok = true;
-    for (let n = 0; n < givers.length; n++) { if (givers[n] === pool[n]) { ok = false; break; } map[givers[n]] = pool[n]; }
-    if (ok) return map;
-  }
-  return null;
+/* ---------- 3. Cajita: 5 toques ---------- */
+let taps = 0, opened = false;
+const gift = $("gift");
+function showBox() {
+  taps = 0; opened = false; gift.classList.remove("open", "hop"); show("v-box");
 }
-$("draw-btn").onclick = async () => {
-  if (people.length < 3) return;
-  const b = $("draw-btn");
-  if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Toca otra vez para finalizar"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Finalizar y sortear"; }, 3500); return; }
-  delete b.dataset.sure; b.textContent = "Finalizar y sortear";
-  const map = makeMap(people.map((p) => p.key), fixedComplete());
-  if (!map) { showErr("No se pudo hacer el sorteo."); return; }
-  $("draw-btn").disabled = true;
-  const entries = {};
-  for (const p of people) entries[await entryId(p.key)] = await seal(p.key, { giver: full(p), receiver: full(byKey(map[p.key])) });
-  draw = { map, at: new Date().toISOString(), json: { v: 1, at: new Date().toISOString(), entries } };
-  await KV.set("draw", draw); closeRoom(); renderPeople(); tickEnds();
-};
-$("undo-draw").onclick = () => {
-  if (!$("undo-draw").dataset.sure) { $("undo-draw").dataset.sure = "1"; $("undo-draw").textContent = "Toca otra vez para deshacer"; setTimeout(() => { delete $("undo-draw").dataset.sure; $("undo-draw").textContent = "Deshacer sorteo (conservar participantes)"; }, 3000); return; }
-  delete $("undo-draw").dataset.sure; $("undo-draw").textContent = "Deshacer sorteo (conservar participantes)";
-  draw = null; KV.set("draw", null); $("cards").textContent = ""; renderPeople(); tickEnds();
-};
-$("wipe").onclick = () => {
-  if (!$("wipe").dataset.sure) { $("wipe").dataset.sure = "1"; $("wipe").textContent = "Toca otra vez para borrar todo"; setTimeout(() => { delete $("wipe").dataset.sure; $("wipe").textContent = "Borrar todo"; }, 3000); return; }
-  delete $("wipe").dataset.sure; $("wipe").textContent = "Borrar todo";
-  people = []; draw = null; fixed = null; endsAt = null; $("ends").value = ""; KV.set("endsAt", null); KV.set("people", []); KV.set("draw", null); KV.set("fixed", null); $("cards").textContent = ""; renderPeople();
-};
+function tapBox() {
+  if (opened) return;
+  taps++; gift.classList.remove("hop"); void gift.offsetWidth; gift.classList.add("hop");
+  try { navigator.vibrate && navigator.vibrate(taps >= 5 ? 140 : 25); } catch (e) {}
+  if (taps >= 5) { opened = true; gift.classList.add("open"); setTimeout(showResult, 900); }
+}
+$("arena").addEventListener("click", tapBox);
 
-/* ---------- Descargas y tarjetas ---------- */
-function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type: type || "application/json" }));
-  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+/* ---------- 4. Resultado ---------- */
+function showResult() {
+  try {
+    $("card-img").src = makeCard(payload.giver, payload.receiver);
+    $("card-img").hidden = false; $("result-help").hidden = false; $("hide").textContent = "Ocultar";
+    $("reveal-name").hidden = true; $("reveal").hidden = false; $("reveal-name").textContent = "Te tocó: " + payload.receiver;
+    me.seen = true; saveMe(); show("v-result");
+  } catch (e) { showErr("No se pudo crear la tarjeta."); }
 }
-$("dl-draw").onclick = () => download("sorteo.json", JSON.stringify(draw.json));
-$("copy-draw").onclick = async () => { if (!(await copyText(JSON.stringify(draw.json), $("copy-draw")))) showErr("No se pudo copiar. Usa Descargar."); };
-$("dl-hist").onclick = () => download("historial-amigo-secreto.json", JSON.stringify({ sala: roomCode, personas: people.map((p) => ({ nombre: p.name, apellido: p.surname, clave: fmtKey(p.key), registrado: p.at, le_toca: draw && byKey(draw.map[p.key]) ? full(byKey(draw.map[p.key])) : null })) }, null, 2));
-$("show-cards").onclick = async () => {
-  const box = $("cards"); box.textContent = "";
-  for (const p of people) {
-    const wrap = document.createElement("div"); wrap.className = "card";
-    const img = document.createElement("img"); img.alt = "Tarjeta de " + full(p); img.src = makeCard(full(p), full(byKey(draw.map[p.key])));
-    const a = document.createElement("a"); a.className = "btn ghost"; a.textContent = "Guardar tarjeta de " + p.name; a.href = img.src; a.download = "amigo-secreto-" + slug(full(p)) + ".png";
-    wrap.appendChild(img); wrap.appendChild(a); box.appendChild(wrap); await sleep(0);
-  }
+$("reveal").onclick = () => { $("reveal-name").hidden = false; $("reveal").hidden = true; };
+$("hide").onclick = () => {
+  const hidden = !$("card-img").hidden;
+  $("card-img").hidden = hidden; $("result-help").hidden = hidden; $("reveal-name").hidden = true; $("reveal").hidden = hidden;
+  $("hide").textContent = hidden ? "Mostrar de nuevo" : "Ocultar";
 };
 
 /* ---------- Inicio ---------- */
 (async function () {
-  await KV.open("amigo-secreto-organizador");
+  await KV.open("amigo-secreto-participante");
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  people = (await KV.get("people")) || []; draw = await KV.get("draw"); fixed = await KV.get("fixed"); if (fixed && !("target" in fixed)) { fixed = null; KV.set("fixed", null); }
-  const rc = await KV.get("room"); if (rc) $("room-code").value = rc;
-  endsAt = await KV.get("endsAt"); if (endsAt != null) $("ends").value = toLocalInput(endsAt);
-  renderPeople(); setRoom(false, "Sala cerrada"); tickEnds();
-  if (!KV.ok()) showErr("Este navegador no deja guardar datos. No cierres ni recargues la página.");
+  me = await KV.get("me");
+  const q = new URLSearchParams(location.search).get("sala");
+  if (q) $("f-room").value = slug(q) || "amigosecreto";
+  else if (me && me.room) $("f-room").value = me.room;
+  if (me && me.reg) showWait(); else if (me && me.name) showFix(); else show("v-join");
 })();
 </script>
 </body></html>
